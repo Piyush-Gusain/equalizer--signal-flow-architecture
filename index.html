@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equalizer Block Diagram &amp; Signal Flow Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f7;--card:#fff;--ink:#14213d;--mute:#56647a;--line:#d5dde5;--bad:#d9482b;--good:#07878c;--acc:#14213d;--grid:rgba(20,33,61,.06)}
+:root[data-theme=dark]{--bg:#0f1824;--card:#16243a;--ink:#e8eef6;--mute:#9db0c8;--line:#2a3d58;--bad:#ff7a59;--good:#35d0c7;--acc:#35d0c7;--grid:rgba(255,255,255,.05)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{font:16px/1.65 'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden}
+h1,h2,h3{font-family:'Bricolage Grotesque','Segoe UI',sans-serif;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,6vw,4.4rem);font-weight:800}
+h2{font-size:clamp(1.6rem,3.6vw,2.4rem);margin-bottom:.6rem}
+h3{font-size:1.2rem;margin-bottom:.4rem}
+p{max-width:68ch;color:var(--mute)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;padding:.7rem clamp(1rem,4vw,3rem);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.1rem;white-space:nowrap}
+.links{display:flex;gap:.2rem;overflow-x:auto;flex:1;scrollbar-width:none}
+.links a{padding:.35rem .75rem;border-radius:99px;text-decoration:none;font-size:.9rem;white-space:nowrap;color:var(--mute)}
+.links a:hover,.links a.on{background:var(--ink);color:var(--bg)}
+button{font:inherit;cursor:pointer}
+.tbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:.3rem .8rem}
+section{padding:clamp(3rem,7vw,5.5rem) clamp(1rem,5vw,4rem);max-width:1200px;margin:auto}
+.hero{max-width:none;background:linear-gradient(180deg,var(--card),var(--bg));border-bottom:1px solid var(--line)}
+.hero>div{max-width:1200px;margin:auto}
+.hg{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:center}.hp{padding:1rem}.hp canvas{height:130px}.hp h3{font-size:.95rem;margin:.2rem 0}.hero .lead{font-size:1.15rem;margin:1.2rem 0 1.8rem;max-width:60ch}.hero h1{max-width:18ch;font-size:clamp(2.2rem,5.2vw,3.8rem)}
+.btn{display:inline-block;padding:.8rem 1.4rem;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;margin:0 .6rem .6rem 0;border:2px solid var(--ink)}
+.btn.o{background:transparent;color:var(--ink)}
+.bad{color:var(--bad)}.good{color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-top:2.5rem}
+.stat{border-left:3px solid var(--ink);padding:.2rem 1rem}
+
+.stat strong{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.8rem}
+.stat span{font-size:.9rem;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin-top:1.6rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.4rem}
+.card ul{padding-left:1.1rem;color:var(--mute)}
+.eq{font-family:'Cambria Math','STIX Two Math',Georgia,serif;background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:.8rem 1rem;margin:.8rem 0;overflow-x:auto;font-size:1.05rem;white-space:nowrap}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin-top:1.4rem;overflow-x:auto}
+.fig svg{min-width:640px;width:100%;height:auto}
+svg text{fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif}
+svg .s{stroke:var(--ink);stroke-width:2;fill:none}
+svg .bx{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem;align-items:start}
+/* lab */
+.lab{display:grid;grid-template-columns:300px 1fr;gap:1.2rem;margin-top:1.6rem;align-items:start}
+.ctrl{position:sticky;top:76px;display:grid;gap:.9rem}
+.ctrl label{display:flex;justify-content:space-between;font-weight:500;font-size:.92rem}
+.ctrl input[type=range]{width:100%;accent-color:var(--good)}
+.ctrl select,.ctrl .btn{width:100%;padding:.55rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.ctrl .btn{background:var(--ink);color:var(--bg);margin:0;text-align:center}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.plot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem}
+.plot.w{grid-column:1/-1}
+.plot h3{font-size:1rem;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.plot small{color:var(--mute);font-weight:400;font-family:'IBM Plex Sans',sans-serif}
+canvas{width:100%;height:210px;display:block}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-bottom:1rem}
+.res div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem}
+.res b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.5rem}
+.res span{font-size:.82rem;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;margin-top:1.4rem;font-size:.95rem}
+th,td{padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--ink);color:var(--bg)}
+.tw{overflow-x:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.9rem 1.1rem;margin-top:.8rem}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:.5rem}
+footer{text-align:center;padding:2.5rem 1rem;border-top:1px solid var(--line);color:var(--mute);font-size:.92rem}
+.rv{opacity:0;transform:translateY(18px);transition:.6s}
+.rv.in{opacity:1;transform:none}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--good);z-index:40}
+.steps{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.steps button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.5rem .9rem;border-radius:10px}
+.steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cap{min-height:3.2em;color:var(--ink);margin-top:.6rem}
+.board{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto 150px 80px;gap:.6rem;margin:1.2rem 0}
+.board div{border:2px dashed var(--ink);border-radius:10px;padding:.6rem;font-size:.9rem;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--card)}
+.board .t,.board .f{grid-column:1/-1}
+.board .a{border-color:var(--bad)}.board .b{border-color:var(--good)}
+ol.st{padding-left:1.2rem;color:var(--mute);max-width:68ch}ol.st li{margin:.3rem 0}
+.qz .q{margin-bottom:1.4rem}.qz .o{display:block;width:100%;text-align:left;margin:.4rem 0;padding:.6rem .9rem;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.qz .o:hover:not(:disabled){border-color:var(--ink)}.qz .o.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--card))}.qz .o.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+#score{font-family:'Bricolage Grotesque',sans-serif;font-size:1.4rem}
+@media print{nav,#bar,.ctrl,.steps{display:none}.rv{opacity:1;transform:none}}
+@media(max-width:700px){.board{grid-template-columns:1fr;grid-template-rows:none}}
+@media(max-width:860px){.hg{grid-template-columns:1fr}.lab{grid-template-columns:1fr}.ctrl{position:static}.plots{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+#menu{display:none}
+img,svg,canvas{max-width:100%}
+@media(max-width:1000px){.plots{gap:.7rem}.lab{grid-template-columns:260px 1fr}}
+@media(max-width:860px){.lab{grid-template-columns:1fr}.ctrl{grid-template-columns:1fr 1fr;align-items:end}.ctrl>*{min-width:0}.ctrl #mubox,.ctrl select,.ctrl .btn{grid-column:auto}}
+@media(max-width:1180px){
+ nav{gap:.5rem}nav b{flex:1;font-size:1rem}
+ #menu{display:inline-block}
+ .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:var(--bg);padding:.4rem 1rem .8rem;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.12);max-height:70vh;overflow-y:auto}
+ .links.open{display:flex}
+ .links a{padding:.75rem .6rem;border-radius:8px;font-size:1rem}
+}
+@media(max-width:700px){
+ section{padding:2.6rem 1rem}
+ .btn{display:block;text-align:center;margin-right:0}
+ .stats{grid-template-columns:1fr 1fr;gap:.8rem}.stat strong{font-size:1.4rem}
+ canvas{height:170px}.hp canvas{height:110px}
+ .steps button{flex:1 1 44%}
+ .ctrl{grid-template-columns:1fr}
+ .res{grid-template-columns:1fr 1fr}.res b{font-size:1.25rem}
+ table{font-size:.85rem}th,td{padding:.55rem .6rem}
+ .card{padding:1.1rem}.fig{padding:.6rem}
+ .board div{min-height:64px}
+}
+@media(max-width:400px){h1{font-size:1.9rem}.stats{grid-template-columns:1fr}.res{grid-template-columns:1fr}}
+@media(hover:none){.tbtn,.steps button,.qz .o,summary{min-height:44px}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<nav>
+  <b>Equalizer Model</b>
+  <div class="links" id="links">
+    <a href="#project">Project</a><a href="#basics">Fundamentals</a><a href="#diagram">Block diagram</a><a href="#flow">Signal flow</a><a href="#linear">Linear equalizer</a><a href="#lab">Simulator</a><a href="#compare">Compare</a><a href="#board">Chart board</a><a href="#quiz">Quiz</a><a href="#faq">Viva Q&amp;A</a>
+  </div>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">Dark</button>
+  <button class="tbtn" id="menu" aria-label="Open menu" aria-expanded="false">Menu</button>
+</nav>
+
+<section class="hero"><div>
+  <div class="hg">
+    <div>
+      <h1>Equalizer Block Diagram &amp; Signal Flow Model</h1>
+      <p class="lead">A study of equalization fundamentals and the linear equalizer, with a simulation of the received signal before and after equalization.</p>
+      <a class="btn" href="#lab">Open simulator</a><a class="btn o" href="#project">Project details</a>
+    </div>
+    <div class="card hp">
+      <h3 class="bad">Before equalization</h3><canvas id="c8"></canvas>
+      <h3 class="good">After equalization</h3><canvas id="c9"></canvas>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><strong>3</strong><span>Linear algorithms: ZF, MMSE, LMS</span></div>
+    <div class="stat"><strong>BPSK</strong><span>Modulation used in the simulation</span></div>
+    <div class="stat"><strong id="hb">–</strong><span>BER before equalization</span></div>
+    <div class="stat"><strong id="ha">–</strong><span>BER after equalization</span></div>
+  </div>
+</div></section>
+
+<section id="project" class="rv">
+  <h2>Equalizer Block Diagram &amp; Signal Flow Model</h2>
+  <p>A working-model project that shows how a receiver equalizer removes inter-symbol interference. The physical chart displays the block diagram and signal flow; this website adds a live simulation of the same system.</p>
+  <h3 style="margin-top:1.8rem">Concepts used</h3>
+  <div class="grid">
+    <div class="card"><h3>Equalization fundamentals</h3><ul><li>Multipath and ISI</li><li>Role of the equalizer at the receiver</li><li>Training and adaptation</li></ul></div>
+    <div class="card"><h3>Linear equalizer</h3><ul><li>Transversal (FIR) filter with tap weights</li><li>Zero-forcing, MMSE and LMS designs</li></ul></div>
+    <div class="card"><h3>Signal before / after equalization</h3><ul><li>Distorted waveform and closed eye</li><li>Restored waveform and tight clusters</li><li>BER comparison</li></ul></div>
+  </div>
+  <h3 style="margin-top:1.8rem">Components required</h3>
+  <div class="tw"><table>
+    <tr><th>Component</th><th>Used for</th></tr>
+    <tr><td>Chart paper</td><td>Drawing the signal flow: transmitted, received and equalized waveforms</td></tr>
+    <tr><td>Block diagram printouts</td><td>Equalizer block diagram and transversal filter, pasted on the board</td></tr>
+    <tr><td>Markers</td><td>Colouring blocks, arrows and signal paths (red = distorted, green = equalized)</td></tr>
+    <tr><td>Chart board</td><td>Mounting everything as the final display model</td></tr>
+  </table></div>
+</section>
+
+<section id="basics" class="rv">
+  <h2>Equalization fundamentals</h2>
+  <p>In a mobile channel the signal reaches the receiver along many paths with different delays. When the delay spread is comparable to the symbol time, the tail of one symbol overlaps the next one. This is called <b>inter-symbol interference (ISI)</b>, and it is the main limit on data rate in frequency-selective fading.</p>
+  <div class="grid">
+    <div class="card"><h3>Why ISI happens</h3><ul><li>Multipath gives time dispersion</li><li>Limited channel bandwidth smears pulses</li><li>Delay spread ≳ symbol period</li></ul></div>
+    <div class="card"><h3>What an equalizer does</h3><ul><li>Acts as an inverse filter of the channel</li><li>Flattens the overall frequency response</li><li>Opens the eye so the detector decides correctly</li></ul></div>
+    <div class="card"><h3>Why it must adapt</h3><ul><li>Mobile channels change with time</li><li>A training sequence is sent first</li><li>Then the equalizer tracks in decision-directed mode</li></ul></div>
+  </div>
+  <div class="eq">Received: r[n] = Σ<sub>k</sub> h[k]·x[n−k] + w[n] = h[0]x[n] + <i>Σ<sub>k≠0</sub> h[k]x[n−k]</i> + w[n]</div>
+  <p>The italic middle term is the ISI. Ideal equalization makes the combined channel and equalizer response c = h ∗ f equal to a single pulse (δ), so only the wanted symbol remains.</p>
+</section>
+
+<section id="diagram" class="rv">
+  <h2>Equalizer block diagram and signal flow</h2>
+  <p>Signal path: transmitted symbols pass through the channel, noise is added, and the equalizer filters the result before the decision device.</p>
+  <div class="fig"><svg viewBox="0 0 860 190" role="img" aria-label="Equalizer block diagram">
+    <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L9 4L0 8z" fill="currentColor" style="color:var(--ink)"/></marker></defs>
+    <text x="8" y="60">x[n]</text><path class="s" d="M50 55H95" marker-end="url(#ar)"/>
+    <rect class="bx" x="100" y="25" width="120" height="60" rx="8"/><text x="125" y="52">Channel</text><text x="130" y="70">h[n]</text>
+    <path class="s" d="M220 55H285" marker-end="url(#ar)"/>
+    <circle class="bx" cx="305" cy="55" r="20"/><text x="298" y="60">+</text>
+    <path class="s" d="M305 5V33" marker-end="url(#ar)"/><text x="316" y="20">noise w[n]</text>
+    <path class="s" d="M325 55H395" marker-end="url(#ar)"/><text x="335" y="45">r[n]</text>
+    <rect class="bx" x="400" y="25" width="130" height="60" rx="8" style="stroke:var(--good)"/><text x="418" y="52">Equalizer</text><text x="432" y="70">f[n]</text>
+    <path class="s" d="M530 55H595" marker-end="url(#ar)"/><text x="548" y="45">y[n]</text>
+    <rect class="bx" x="600" y="25" width="110" height="60" rx="8"/><text x="620" y="60">Decision</text>
+    <path class="s" d="M710 55H775" marker-end="url(#ar)"/><text x="780" y="60">x̂[n]</text>
+    <path class="s" d="M655 85V140H465V90" marker-end="url(#ar)" style="stroke-dasharray:6 4"/>
+    <text x="500" y="160">error e[n] = x̂[n] − y[n] → adapts taps (LMS)</text>
+  </svg></div>
+  <div class="eq">Combined response: C(f) = H(f)·F(f) ≈ 1 &nbsp;⇒&nbsp; y[n] ≈ x[n−D]</div>
+</section>
+
+<section id="flow" class="rv">
+  <h2>Signal flow model: stage-by-stage analysis</h2>
+  <p>Step through the five stages of the signal flow model. The dashed line is what was sent; the coloured line is what the receiver sees at that stage. Dots turn red where the bit would be decided wrongly.</p>
+  <div class="steps" id="steps"></div>
+  <div class="plot"><canvas id="c7"></canvas></div>
+  <p class="cap" id="cap"></p>
+  <button class="tbtn" id="play">Play all stages</button>
+</section>
+
+<section id="linear" class="rv">
+  <h2>Linear equalizer</h2>
+  <p>A linear equalizer is a transversal (FIR) filter: a delay line with adjustable tap weights. The output is a weighted sum of the current and past received samples, with no feedback from decisions.</p>
+  <div class="fig"><svg viewBox="0 0 860 210" role="img" aria-label="Transversal filter">
+    <text x="8" y="68">r[n]</text><path class="s" d="M48 62H800"/>
+    <g id="tapsvg"></g>
+  </svg></div>
+  <div class="eq">y[n] = Σ<sub>k=0</sub><sup>L−1</sup> w[k]·r[n−k]</div>
+  <div class="split" style="margin-top:1rem">
+    <div class="card"><h3>Zero-forcing (ZF)</h3><p>Forces ISI to zero by inverting the channel.</p><div class="eq">F(f) = 1 / H(f)</div><p>Weakness: where |H(f)| is small, the gain is huge and it amplifies noise (noise enhancement).</p></div>
+    <div class="card"><h3>MMSE</h3><p>Minimizes E[|x − y|²]. It balances leftover ISI against noise.</p><div class="eq">F(f) = H*(f) / (|H(f)|² + σ²)</div><p>Better than ZF at low SNR; becomes ZF as noise goes to 0.</p></div>
+    <div class="card"><h3>LMS (adaptive)</h3><p>Learns the taps from a training sequence, no channel knowledge needed.</p><div class="eq">w ← w + μ·e[n]·r[n]</div><p>Small μ is slow but accurate; large μ is fast but noisy or unstable.</p></div>
+  </div>
+</section>
+
+<section id="lab" class="rv">
+  <h2>Simulation: signal before and after equalization</h2>
+  <p>BPSK bits (±1) go through a 3-tap multipath channel with noise. Change the controls and every plot updates live.</p>
+  <div class="lab">
+    <div class="card ctrl">
+      <label>Multipath severity <b id="v1"></b></label><input type="range" id="isi" min="0" max="1.5" step="0.05" value="1">
+      <label>SNR (dB) <b id="v2"></b></label><input type="range" id="snr" min="0" max="30" step="1" value="18">
+      <label>Equalizer taps <b id="v3"></b></label><input type="range" id="taps" min="3" max="15" step="2" value="9">
+      <label>Equalizer type</label>
+      <select id="type"><option value="mmse">MMSE (closed form)</option><option value="zf">Zero-forcing (closed form)</option><option value="lms">LMS (adaptive)</option></select>
+      <div id="mubox"><label>LMS step size μ <b id="v4"></b></label><input type="range" id="mu" min="0.002" max="0.04" step="0.002" value="0.01"></div>
+      <button class="btn" id="newd">New random data</button>
+    </div>
+    <div>
+      <div class="res">
+        <div><b id="rb" class="bad">–</b><span>BER before</span></div>
+        <div><b id="ra" class="good">–</b><span>BER after</span></div>
+        <div><b id="rm">–</b><span>MSE after</span></div>
+        <div><b id="rn">–</b><span>Noise gain (dB)</span></div>
+      </div>
+      <div class="plots">
+        <div class="plot w"><h3>Samples vs. transmitted bits <small>dashed = sent, line = received</small></h3><canvas id="c1"></canvas></div>
+        <div class="plot w"><h3>After equalizer <small>dots turn red where a bit would be wrong</small></h3><canvas id="c2"></canvas></div>
+        <div class="plot"><h3>Sample spread before <small>a closed gap means errors</small></h3><canvas id="c3"></canvas></div>
+        <div class="plot"><h3>Sample spread after <small>two tight clusters = good</small></h3><canvas id="c4"></canvas></div>
+        <div class="plot"><h3>Frequency response <small>dB</small></h3><canvas id="c5"></canvas></div>
+        <div class="plot"><h3>Equalizer tap weights</h3><canvas id="c6"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:1rem" id="note"></p>
+</section>
+
+<section id="compare" class="rv">
+  <h2>Linear vs. non-linear equalizers</h2>
+  <div class="tw"><table>
+    <tr><th>Property</th><th>Linear (this project)</th><th>Decision feedback (DFE)</th><th>MLSE (Viterbi)</th></tr>
+    <tr><td>Structure</td><td>Feed-forward FIR</td><td>Feed-forward + feedback filter</td><td>Trellis search</td></tr>
+    <tr><td>Complexity</td><td>Low</td><td>Medium</td><td>High</td></tr>
+    <tr><td>Noise enhancement</td><td>Yes</td><td>Less</td><td>None</td></tr>
+    <tr><td>Performance on deep fades</td><td>Poor</td><td>Better</td><td>Best</td></tr>
+  </table></div>
+  <div class="grid">
+    <div class="card"><h3>Advantages</h3><ul><li>Simple and cheap to build</li><li>Stable, no error propagation</li><li>Easy to adapt with LMS</li></ul></div>
+    <div class="card"><h3>Limitations</h3><ul><li>Noise enhancement (ZF)</li><li>Struggles with spectral nulls</li><li>Needs a training sequence</li></ul></div>
+    <div class="card"><h3>Used in</h3><ul><li>GSM and EDGE receivers</li><li>Wi-Fi and DSL modems</li><li>Wired links, optical, storage</li></ul></div>
+  </div>
+</section>
+
+<section id="board" class="rv">
+  <h2>Chart board layout</h2>
+  <p>Suggested arrangement for the physical model. Draw it on the chart board, then paste the printouts into the zones.</p>
+  <div class="board">
+    <div class="t"><b>Title: Equalizer Block Diagram &amp; Signal Flow Model</b></div>
+    <div>Block diagram printout<br>(Tx → Channel → Equalizer → Decision)</div>
+    <div>Transversal filter printout<br>(delay line, taps w0…wL−1, sum)</div>
+    <div>Concepts used<br>(on a chart paper strip)</div>
+    <div class="a">Signal before equalization<br>(draw on chart paper, red marker)</div>
+    <div class="b">Signal after equalization<br>(draw on chart paper, green marker)</div>
+    <div>Formulas: y[n] = Σ w[k]r[n−k], ZF, MMSE</div>
+    <div class="f">Footer: names, roll numbers, subject, faculty</div>
+  </div>
+  <ol class="st">
+    <li>Print the block diagram and the transversal filter from this page (Ctrl+P).</li>
+    <li>Set severity 1.0 and SNR 18 dB in the simulator and sketch the “before” and “after” waveforms from the plots.</li>
+    <li>Use red marker for distorted paths and green for equalized paths.</li>
+    <li>Add arrows with markers to show the signal flow and the error feedback.</li>
+  </ol>
+</section>
+
+<section id="quiz" class="rv">
+  <h2>Self-assessment quiz</h2>
+  <div class="qz" id="qz"></div>
+  <p id="score"></p>
+</section>
+
+<section id="faq" class="rv">
+  <h2>Viva voce questions</h2>
+  <details><summary>What is ISI and what causes it?</summary><p>Overlap of neighbouring symbols caused by multipath delay spread or limited bandwidth.</p></details>
+  <details><summary>Why is ZF bad at low SNR?</summary><p>It inverts the channel without considering noise, so frequencies where the channel is weak get a very large gain and the noise is boosted.</p></details>
+  <details><summary>How is MMSE different from ZF?</summary><p>MMSE adds the noise variance to the denominator, so it leaves a little ISI to avoid boosting noise. Lower total error.</p></details>
+  <details><summary>Why do we need a training sequence?</summary><p>The receiver knows the training bits, so it can compute the error and adjust the taps (LMS) to match the current channel.</p></details>
+  <details><summary>What happens if LMS step size μ is too large?</summary><p>The weights oscillate or diverge. Try it in the simulator by pushing μ to the maximum with many taps.</p></details>
+</section>
+
+<footer>Wireless &amp; Cellular Communication Lab | B.Tech CSE Sem-VII · Uttaranchal Institute of Technology</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let seed=7;
+function rng(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function gauss(){return Math.sqrt(-2*Math.log(rng()+1e-12))*Math.cos(6.2831853*rng())}
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function chan(x,h,s2){return x.map((_,n)=>{let v=0;h.forEach((c,k)=>{if(n-k>=0)v+=c*x[n-k]});return v+Math.sqrt(s2)*gauss()})}
+function bits(n){return Array.from({length:n},()=>rng()<.5?-1:1)}
+function fir(w,r,n){let v=0;for(let k=0;k<w.length;k++)if(n-k>=0)v+=w[k]*r[n-k];return v}
+let S={},cur=0,timer=null;
+function run(){
+  const s=+$('isi').value,snr=+$('snr').value,L=+$('taps').value,type=$('type').value,mu=+$('mu').value;
+  $('v1').textContent=s.toFixed(2);$('v2').textContent=snr;$('v3').textContent=L;$('v4').textContent=mu;
+  $('mubox').style.display=type==='lms'?'block':'none';
+  let h=[.35*s,1,.5*s];const e=Math.hypot(...h);h=h.map(v=>v/e);
+  const s2=Math.pow(10,-snr/10),m=1,D=m+Math.floor(L/2),M=L+h.length-1;
+  let w;
+  if(type==='lms'){
+    w=Array(L).fill(0);const xt=bits(4000),rt=chan(xt,h,s2);
+    for(let n=L;n<xt.length;n++){const y=fir(w,rt,n),er=xt[n-D]-y;for(let k=0;k<L;k++)w[k]+=mu*er*rt[n-k]}
+  }else{
+    const H=Array.from({length:M},(_,i)=>Array.from({length:L},(_,k)=>h[i-k]||0));
+    const lam=type==='mmse'?s2:1e-8,A=Array.from({length:L},(_,a)=>Array.from({length:L},(_,b)=>H.reduce((t,r)=>t+r[a]*r[b],0)+(a===b?lam:0)));
+    w=solve(A,H.map(r=>r[0]).length?Array.from({length:L},(_,a)=>H[D][a]):[]);
+  }
+  const T=2060,x=bits(T),r=chan(x,h,s2),y=r.map((_,n)=>fir(w,r,n));
+  let eb=0,ea=0,mse=0,c=0;const pre=[],post=[],tx=[],chp=[],cl=chan(x,h,0);
+  for(let n=30;n<T-30;n++){const a=r[n+m],b=y[n+D];pre.push(a);post.push(b);tx.push(x[n]);chp.push(cl[n+m]);
+    if(Math.sign(a)!==x[n])eb++;if(Math.sign(b)!==x[n])ea++;mse+=(b-x[n])**2;c++}
+  const nz=w.reduce((t,v)=>t+v*v,0);
+  S={h,w,pre,post,tx,chp,L,D};
+  const f=v=>v===0?'0':v<.001?v.toExponential(0):(v*100).toFixed(1)+'%';
+  $('rb').textContent=$('hb').textContent=f(eb/c);$('ra').textContent=$('ha').textContent=f(ea/c);
+  $('rm').textContent=(mse/c).toFixed(3);$('rn').textContent=(10*Math.log10(nz)).toFixed(1);
+  $('note').textContent=ea<eb?`The equalizer removed ${eb-ea} of ${eb} errors in ${c} bits.`:eb===0?'The channel is mild here, so equalizing is not needed. Raise the multipath severity.':'The equalizer is not helping at these settings. Add more taps or raise SNR.';
+  draw();
+}
+function setup(id){const c=$(id),d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.font='11px IBM Plex Sans,sans-serif';return{g,w,h}}
+function axes(g,w,h,ymax,lab){g.strokeStyle=css('--line');g.fillStyle=css('--mute');g.lineWidth=1;
+  for(const v of lab){const y=h/2-v/ymax*(h/2-12);g.beginPath();g.moveTo(30,y);g.lineTo(w,y);g.stroke();g.fillText(v,4,y+4)}}
+function wave(id,sig,errCol,ymax){
+  const{g,w,h}=setup(id),N=40,st=(w-40)/(N-1),Y=v=>h/2-Math.max(-ymax,Math.min(ymax,v))/ymax*(h/2-12);
+  axes(g,w,h,ymax,[-1,0,1]);
+  g.strokeStyle=css('--mute');g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();
+  for(let i=0;i<N;i++){const X=34+i*st;i?g.lineTo(X,Y(S.tx[i])):g.moveTo(X,Y(S.tx[i]));g.lineTo(X+st,Y(S.tx[i]))}g.stroke();g.setLineDash([]);
+  g.strokeStyle=errCol;g.lineWidth=2;g.beginPath();
+  for(let i=0;i<N;i++){const X=34+i*st+st/2;i?g.lineTo(X,Y(sig[i])):g.moveTo(X,Y(sig[i]))}g.stroke();
+  for(let i=0;i<N;i++){const X=34+i*st+st/2;g.fillStyle=Math.sign(sig[i])===S.tx[i]?css('--good'):css('--bad');g.beginPath();g.arc(X,Y(sig[i]),3.5,0,7);g.fill()}
+}
+function spread(id,sig,col){
+  const{g,w,h}=setup(id),bins=40,lo=-2.5,hi=2.5,cnt=Array(bins).fill(0);
+  sig.forEach(v=>{const b=Math.floor((v-lo)/(hi-lo)*bins);if(b>=0&&b<bins)cnt[b]++});
+  const mx=Math.max(...cnt),bw=(w-20)/bins;
+  cnt.forEach((v,i)=>{const bh=v/mx*(h-40);g.fillStyle=((i+.5)/bins*(hi-lo)+lo)*1>0?col:col;g.globalAlpha=.85;g.fillRect(10+i*bw,h-22-bh,bw-1,bh)});g.globalAlpha=1;
+  g.strokeStyle=css('--ink');g.lineWidth=2;g.beginPath();g.moveTo(w/2,8);g.lineTo(w/2,h-22);g.stroke();
+  g.fillStyle=css('--mute');g.fillText('decision threshold = 0',w/2+6,18);[-2,-1,0,1,2].forEach(v=>g.fillText(v,10+(v-lo)/(hi-lo)*(w-20)-3,h-6));
+}
+function freq(){
+  const{g,w,h}=setup('c5'),P=120,mag=(a,f)=>{let re=0,im=0;a.forEach((c,k)=>{re+=c*Math.cos(f*k);im-=c*Math.sin(f*k)});return[re,im]};
+  const Hm=[],Wm=[],Cm=[];
+  for(let i=0;i<P;i++){const f=Math.PI*i/(P-1),a=mag(S.h,f),b=mag(S.w,f),re=a[0]*b[0]-a[1]*b[1],im=a[0]*b[1]+a[1]*b[0];
+    Hm.push(10*Math.log10(a[0]**2+a[1]**2+1e-9));Wm.push(10*Math.log10(b[0]**2+b[1]**2+1e-9));Cm.push(10*Math.log10(re*re+im*im+1e-9))}
+  const lo=-20,hi=20,Y=v=>h-22-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(h-34);
+  g.strokeStyle=css('--line');g.fillStyle=css('--mute');[-20,-10,0,10,20].forEach(v=>{g.beginPath();g.moveTo(30,Y(v));g.lineTo(w,Y(v));g.stroke();g.fillText(v,4,Y(v)+4)});
+  [[Hm,'--bad','Channel'],[Wm,'--mute','Equalizer'],[Cm,'--good','Combined']].forEach(([a,c,n],j)=>{g.strokeStyle=css(c);g.lineWidth=j===2?3:2;g.beginPath();a.forEach((v,i)=>{const X=34+i/(P-1)*(w-40);i?g.lineTo(X,Y(v)):g.moveTo(X,Y(v))});g.stroke();g.fillStyle=css(c);g.fillText(n,40+j*80,h-6)});
+  g.fillStyle=css('--mute');g.fillText('0 → π',w-40,h-6);
+}
+function tapsChart(){
+  const{g,w,h}=setup('c6'),L=S.w.length,mx=Math.max(1,...S.w.map(Math.abs)),bw=(w-20)/L;
+  g.strokeStyle=css('--line');g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+  S.w.forEach((v,i)=>{const bh=v/mx*(h/2-18);g.fillStyle=css(v>=0?'--good':'--bad');g.fillRect(10+i*bw+3,bh>0?h/2-bh:h/2,bw-6,Math.abs(bh));g.fillStyle=css('--mute');g.fillText('w'+i,10+i*bw+bw/2-8,h-4)});
+}
+function draw(){
+  if(!S.w)return;
+  wave('c1',S.pre,css('--bad'),2.5);wave('c8',S.pre,css('--bad'),2.5);wave('c9',S.post,css('--good'),2.5);wave('c2',S.post,css('--good'),2.5);
+  spread('c3',S.pre,css('--bad'));spread('c4',S.post,css('--good'));freq();tapsChart();stage(cur);
+}
+function tapDiagram(){
+  let s='';const n=4;
+  for(let i=0;i<n;i++){const x=110+i*190;
+    s+=`<path class="s" d="M${x} 62V120"/><circle class="bx" cx="${x}" cy="135" r="14"/><text x="${x-6}" y="140">×</text><text x="${x-12}" y="185">w${i}</text>`;
+    s+=`<path class="s" d="M${x} 149V165H${700}" style="stroke-dasharray:3 4"/>`;
+    if(i<n-1)s+=`<rect class="bx" x="${x+60}" y="45" width="50" height="34" rx="6"/><text x="${x+74}" y="67">z⁻¹</text>`}
+  s+=`<circle class="bx" cx="760" cy="165" r="16"/><text x="753" y="170">Σ</text><path class="s" d="M776 165H830" marker-end="url(#ar)"/><text x="800" y="155">y[n]</text>`;
+  $('tapsvg').innerHTML=s;
+}
+tapDiagram();
+const ST=[['1. Transmit','x[n]: clean ±1 bits leave the transmitter.'],['2. Channel','Multipath adds delayed echoes, so neighbouring bits blend. Levels no longer sit at ±1.'],['3. Add noise','Receiver noise is added. This is the r[n] the equalizer receives.'],['4. Equalizer','The tap filter cancels the echoes. Levels move back towards ±1.'],['5. Decision','The detector takes the sign of y[n]. Remaining red dots are bit errors.']];
+function stage(i){if(!S.w)return;cur=i;const sg=[S.tx,S.chp,S.pre,S.post,S.post.map(Math.sign)],cl=['--ink','--bad','--bad','--good','--good'];
+  wave('c7',sg[i],css(cl[i]),2.5);$('cap').textContent=ST[i][1];[...$('steps').children].forEach((b,k)=>b.classList.toggle('on',k===i))}
+ST.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t[0];b.onclick=()=>{clearInterval(timer);timer=null;$('play').textContent='Play all stages';stage(i)};$('steps').appendChild(b)});
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play all stages';return}
+  $('play').textContent='Stop';stage(0);timer=setInterval(()=>{if(cur>=4){clearInterval(timer);timer=null;$('play').textContent='Play all stages';return}stage(cur+1)},1800)};
+const QZ=[['What does an equalizer mainly remove?',['Thermal noise','Inter-symbol interference','Doppler shift','Path loss'],1],['Which equalizer inverts the channel completely?',['Zero-forcing','MMSE','LMS','DFE'],0],['What is the drawback of zero-forcing at low SNR?',['Slow adaptation','Noise enhancement','Needs feedback','No taps'],1],['What does the LMS algorithm update?',['Channel gain','Symbol rate','Tap weights','Carrier frequency'],2]];
+let sc=0,dn=0;
+QZ.forEach((q,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML='<b>'+(i+1)+'. '+q[0]+'</b>';
+  q[1].forEach((o,k)=>{const b=document.createElement('button');b.className='o';b.textContent=o;b.onclick=()=>{d.querySelectorAll('.o').forEach((x,j)=>{x.disabled=true;if(j===q[2])x.classList.add('ok')});if(k===q[2])sc++;else b.classList.add('no');dn++;$('score').textContent=dn===QZ.length?'Score: '+sc+' / '+QZ.length:''};d.appendChild(b)});$('qz').appendChild(d)});
+addEventListener('scroll',()=>{$('bar').style.width=100*scrollY/(document.body.scrollHeight-innerHeight)+'%'},{passive:true});
+['isi','snr','taps','type','mu'].forEach(i=>$(i).addEventListener('input',run));
+$('newd').onclick=()=>{seed+=101;run()};
+$('theme').onclick=()=>{const d=document.documentElement,dk=d.dataset.theme==='dark';d.dataset.theme=dk?'':'dark';$('theme').textContent=dk?'Dark':'Light';draw()};
+addEventListener('resize',draw);
+$('menu').onclick=()=>{const o=$('links').classList.toggle('open');$('menu').setAttribute('aria-expanded',o);$('menu').textContent=o?'Close':'Menu'};
+$('links').addEventListener('click',e=>{if(e.target.tagName==='A'){$('links').classList.remove('open');$('menu').textContent='Menu'}});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');const id=e.target.id;document.querySelectorAll('.links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id))}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+run();
+</script>
+</body>
+</html>
